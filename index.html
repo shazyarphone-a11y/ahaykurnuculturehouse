@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ماڵی کلتووری ئەحەی کوڕنوو - گەڕیان میدیا </title>
+
+    <!-- Configure Tailwind CSS Prior to loading CDN -->
+    <script>
+        tailwind = {
+            config: {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Vazirmatn', 'sans-serif'],
+                        },
+                        colors: {
+                            kurdishRed: '#8c2f1e', // Heritage brick red
+                            kurdishGreen: '#064e3b', // Mountain dark green
+                            kurdishGold: '#d97706', // Sunny gold
+                            kurdishCream: '#faf7f0', // Ancient parchment
+                            kurdishCharcoal: '#1e1b18'
+                        },
+                        animation: {
+                            'spin-slow': 'spin 12s linear infinite',
+                            'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                            'float': 'float 3s ease-in-out infinite',
+                            'ticker': 'ticker 30s linear infinite',
+                        },
+                        keyframes: {
+                            float: {
+                                '0%, 100%': { transform: 'translateY(0)' },
+                                '50%': { transform: 'translateY(-8px)' },
+                            },
+                            ticker: {
+                                '0%': { transform: 'translateX(100%)' },
+                                '100%': { transform: 'translateX(-100%)' }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Kurdish (Vazirmatn) -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .train-track-container::-webkit-scrollbar {
+            height: 8px;
+            width: 6px;
+        }
+        .train-track-container::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 6px;
+        }
+        .train-track-container::-webkit-scrollbar-thumb {
+            background: #d97706;
+            border-radius: 6px;
+        }
+        .parchment-bg {
+            background-color: #faf7f0;
+            background-image: radial-gradient(#f1ebdb 1px, transparent 0);
+            background-size: 14px 14px;
+        }
+        .live-glow {
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-kurdishCream text-kurdishCharcoal font-sans selection:bg-kurdishGold selection:text-white overflow-x-hidden min-h-screen">
+
+    <div id="root"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ahay-kurnu-cultural-house';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                firebaseConfig = JSON.parse(__firebase_config);
+            }
+        } catch (e) {
+            console.warn("Firebase config parse fallback:", e);
+        }
+
+        if (firebaseConfig) {
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+
+            window.FirebaseServices = {
+                appId,
+                auth,
+                db,
+                signInAnonymously,
+                signInWithCustomToken,
+                onAuthStateChanged,
+                doc,
+                getDoc,
+                setDoc,
+                updateDoc,
+                deleteDoc,
+                onSnapshot,
+                collection,
+                addDoc
+            };
+        } else {
+            window.FirebaseServices = null;
+        }
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+
+    <!-- React and Babel CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Global Sync Key
+        const CLOUD_SYNC_KEY = "ahay_kurnu_global_live_sync_2026";
+        const PUBLIC_SYNC_URL = "https://keyvalue.immanuel.co/api/Key/";
+
+        // Helper to extract YouTube ID
+        const extractYoutubeId = (input) => {
+            if (!input) return "-YwrRY0d648";
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = input.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : input.trim();
+        };
+
+        // Sound Synthesizer for Kurdish traditional melody
+        const playKurdishMelody = () => {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [293.66, 311.13, 349.23, 392.00, 440.00, 466.16, 523.25, 587.33];
+                notes.forEach((freq, index) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    const startTime = ctx.currentTime + index * 0.28;
+                    const duration = 0.35;
+                    
+                    gain.gain.setValueAtTime(0.01, startTime);
+                    gain.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + duration);
+                });
+            } catch (err) {
+                console.log("Audio playback error:", err);
+            }
+        };
+
+        const defaultLive = {
+            isLive: true,
+            title: "پەخشی ڕاستەوخۆی ماڵی کلتووری ئەحەی کوڕنوو - گەڕیان میدیا  ",
+            activePlatform: "youtube", // 'youtube', 'facebook', 'twitch', 'custom'
+            youtubeId: "-YwrRY0d648",
+            facebookUrl: "https://www.facebook.com/share/1EG93Evqdk/",
+            twitchChannel: "",
+            tiktokUrl: "https://www.tiktok.com",
+            instagramUrl: "https://www.instagram.com",
+            customEmbedUrl: "",
+            channelName: "کەناڵی فەرمی گەڕیان میدیا - سلێمانی",
+            description: "کۆڕی مۆسیقای فۆلکلۆری بە ڕێبەری هونەرمەند جەزای ساز و گۆڕینەوەی یادگارییە مێژووییەکانی شاری سلێمانی بە ئامادەبوونی شاعیران و هونەرمەندان."
+        };
+
+        const defaultTicker = {
+            text: "بەخێربێن بۆ پەخشی ڕاستەوخۆی فرە پلاتفۆڕمی ماڵی کلتووری ئەحەی کوڕنوو - ئێستا دەتوانیت لە فەیسبووک، یووتیووب، تیکتۆک و ئینستاگرام بە یەک کات بینەری بەرنامەکانمان بڵاو ببنەوە.",
+            active: true
+        };
+
+        const defaultSocials = {
+            facebook: "https://www.facebook.com/share/1EG93Evqdk/",
+            youtube: "https://youtube.com/@AhayKurnuSlemani",
+            tiktok: "https://www.tiktok.com",
+            instagram: "https://www.instagram.com",
+            telegram: "https://t.me/7701559587",
+            whatsapp: "https://wa.me/7701559587",
+            phone: "07701559587",
+            email: "Jazaysaz@gmail.com",
+            address: "سلێمانی، گەڕەکی شێخان، پشت سەرای سلێمانی"
+        };
+
+        const defaultActivities = [
+            {
+                id: "act-1",
+                title: "کۆڕی هونەری و مەقامناسی لەگەڵ جەزای ساز (پەخشی هاوکات لە هەموو تۆڕەکان)",
+                date: "٢٠٢٦/٠٨/٠٥",
+                time: "٠٥:٠٠ی ئێوارە",
+                location: "ماڵی کلتووری ئەحەی کوڕنوو - سلێمانی",
+                desc: "شەوەکۆڕێکی تایبەت بە شرۆڤەکردنی مەقامە کوردییەکان و ژەنینی سازی ڕەسەن کە بە ڕاستەوخۆ لە یووتیووب، فەیسبووک و تیکتۆک پەخش دەکرێت."
+            },
+            {
+                id: "act-2",
+                title: "دیبەیتی کراوە: پاراستنی کەلەپووری شاری سلێمانی",
+                date: "٢٠٢٦/٠٨/١٢",
+                time: "٠٤:٣٠ی ئێوارە",
+                location: "گەڕەکی شێخان - ماڵی ئەحەی کوڕنوو",
+                desc: "کۆبوونەوەی شاعیران، ئەدیبان و هونەرمەندانی شار بۆ تاوتوێکردنی ڕێگەکانی پاراستنی شوێنەوارە کلتوورییەکان."
+            }
+        ];
+
+        const defaultVideos = [];
+
+        const defaultJazaProjects = [
+            {
+                id: "jp1",
+                title: "کۆمەڵەی هونەری میللی کوردستان",
+                icon: "fa-music",
+                tag: "هونەر و فۆلکلۆر",
+                desc: "سەرپەرشتیکردن و بەڕێوەبردنی کۆمەڵەی هونەری میللی کوردستان بەمەبەستی پاراستن و بەدیۆکۆمێنتکردنی ئاواز و گۆرانییە ڕەسەنەکانی فۆلکلۆری کوردی."
+            },
+            {
+                id: "jp2",
+                title: "کەناڵی گەڕیان میدیا و فرە-پەخش",
+                icon: "fa-tower-broadcast",
+                tag: "میدیا و پەخش",
+                desc: "دامەزراندن و ئاڕاستەکردنی کەناڵی گەڕیان میدیا بۆ گەیاندنی دەنگ و نەوای ڕەسەنی سلێمانی و ژەنیارە دێرینەکان بە هەموو پلاتفۆڕمەکان."
+            },
+            {
+                id: "jp3",
+                title: "کۆڕی مۆسیقیی هەفتانە لە ماڵی ئەحەی کوڕنوو",
+                icon: "fa-guitar",
+                tag: "کۆڕی مۆسیقی",
+                desc: "ڕێکخستنی شەوەکۆڕ و دانیشتنی هەفتانە بۆ ژەنیاران، هونەرمەندان و شاعیرانی کوردستان لە ناو ماڵی کلتووری ئەحەی کوڕنوو."
+            },
+            {
+                id: "jp4",
+                title: "پێگەیاندنی ژەنیارانی ئامێری ساز",
+                icon: "fa-users-line",
+                tag: "فێرکاری و پەروەردە",
+                desc: "پەروەردەکردن و فێرکردنی دەیان گەنج و ئاشقانی هونەر لەسەر ژەنینی ئامێری ساز بە شێوازێکی ڕەسەن و سەرەکی."
+            }
+        ];
+
+        const defaultStations = [
+            {
+                id: "st-1",
+                title: "کێ بوو ئەحەی کوڕنوو",
+                subtitle: "سیمبولی خۆشەویستی و نوکتە",
+                icon: "fa-water",
+                desc: "حاجی ئەحمەدی حاجی حەسەنی دەرگەزێنی ناسراوو بە ئەحەی کوڕنوو، یەکێک بووە لە کەسایەتییە دیار و ڕووخۆشەکانی شاری سلێمانی."
+            },
+            {
+                id: "st-2",
+                title: "ڕابردووی خانووەکە",
+                subtitle: "گەڕەکی شێخان پشتی سەرای سلێمانی",
+                icon: "fa-house-chimney-window",
+                desc: "خانوویەکی دروستکراو بە تەاریخی کۆن کە سیمای گەڕەکە دێرینەکانی شاری سلێمانی دەنوێنێت."
+            },
+            {
+                id: "st-3",
+                title: "بەڕێوەبردن لەلایەن جەزای ساز",
+                subtitle: "کۆمەڵەی هونەری میللی کوردستان",
+                icon: "fa-guitar",
+                desc: "مامۆستا جەزای ساز و ستافی کۆمەڵەی هونەری میللی خانووەکەیان کردووەتە ناوەندێکی نیشتمانی بۆ ڕاگەیاندن و هونەری ڕەسەن."
+            },
+            {
+                id: "st-4",
+                title: "کار و چالاکییەکان",
+                subtitle: "بەرنامەکانی گەڕیان میدیا",
+                icon: "fa-music",
+                desc: "بارەگای سەرەکی کۆمەڵەی هونەری میللی کوردستان و تۆمارکردنی بەرنامە کلتوورییەکانی کەناڵی گەڕیان میدیا."
+            }
+        ];
+
+        const defaultPoems = [
+            {
+                id: "poem-1",
+                title: "مامە کوڕنوو",
+                poet: "محەممەد ساڵح دیلان",
+                stanzas: [
+                    { line1: "مامە کوڕنوو، ڕاکشاوی گردەکەی سەیوانەکەم", line2: "سەر ڕەحەت، دڵ بێ گرێ، گوێ شل کە بۆ داستانەکەم" },
+                    { line1: "سەیرە، بەزمە، هەڵپەڕینە، پڕ لە قاقا و خەندەیە", line2: "نەعرەتەی گوێ کەڕ ئەکا، جۆش و کوڵی سەیرانەکەم" },
+                    { line1: "ئەرخەوان سوورە، بەهارە، گوڵشەنە، ڕازاوەیە", line2: "دەشت و کۆ ڕەنگین و پڕشۆیە وەنەوشەی یانەکەم" },
+                    { line1: "خەرمەنی لالە لە کۆهساران و پێدەشت و نشێو", line2: "سوورترە لەو خوێنە باریوەی کوڵی گریانەکەم" }
+                ]
+            },
+            {
+                id: "poem-2",
+                title: "شاری سلێمانی",
+                poet: "پیرەمێردی نەمر",
+                stanzas: [
+                    { line1: "سلێمانی کە هەشتی گوڵ لەسەر بن", line2: "هەموو ڕۆژێ وەکو نەورۆز دڵگوشادن" },
+                    { line1: "لە سەیوان و لە سەرچنار و ڕێی سەر", line2: "بە سۆزی نەغمەیی شادان و شادن" }
+                ]
+            }
+        ];
+
+        const defaultMessages = [
+            { id: "msg-1", name: "ڕێبین کامەران", note: "هەنگاوێکی زۆر مەزنە بۆ پاراستنی کلتوور و پەخشی هاوکاتی بەرنامەکان لە هەموو تۆڕەکاندا. دەستخۆشی لە کاک جەزای ساز دەکەم.", date: "٢٠٢٦/٠٥/١٢", badge: "🌟 دڵسۆزی شار" },
+            { id: "msg-2", name: "شنیار حەمە", note: "مامە کوڕنوو هەمیشە سیمبۆلی دڵپاکی بووە، و ئاوازەکانی کاک جەزای ساز گیانێکی نوێی کردووەتەوە بەبەر ئەم شوێنەدا.", date: "٢٠٢٦/٠٥/٢٨", badge: "🏛️ کلتوور دۆست" },
+            { id: "msg-3", name: "هاوڕێ ئارام", note: "ماڵێکی کلتووری گەرم و پڕ یادگاری. گوێگرتن لە سۆزی سازی کاک جەزا مەستمان دەکات.", date: "٢٠٢٦/٠٦/٠٢", badge: "🎵 هونەردۆست" }
+        ];
+
+        const loadLocalData = (key, fallback) => {
+            try {
+                const saved = localStorage.getItem(key);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.warn("LocalStorage read error:", e);
+            }
+            return fallback;
+        };
+
+        const saveLocalData = (key, value) => {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (e) {
+                console.warn("LocalStorage write error:", e);
+            }
+        };
+
+        function App() {
+            const [isCloudConnected, setIsCloudConnected] = useState(true);
+            const lastUpdatedRef = useRef(0);
+
+            // Global State
+            const [liveStream, setLiveStream] = useState(() => loadLocalData('kurnu_livestream', defaultLive));
+            const [newsTicker, setNewsTicker] = useState(() => loadLocalData('kurnu_ticker', defaultTicker));
+            const [poems, setPoems] = useState(() => loadLocalData('kurnu_poems', defaultPoems));
+            const [messages, setMessages] = useState(() => loadLocalData('kurnu_messages', defaultMessages));
+            const [socialLinks, setSocialLinks] = useState(() => loadLocalData('kurnu_socials', defaultSocials));
+            const [videoArchive, setVideoArchive] = useState(() => loadLocalData('kurnu_videos', defaultVideos));
+            const [stations, setStations] = useState(() => loadLocalData('kurnu_stations', defaultStations));
+            const [activities, setActivities] = useState(() => loadLocalData('kurnu_activities', defaultActivities));
+
+            // Selected Live Player Tab for Visitors (youtube / facebook / twitch / custom)
+            const [selectedPlayerTab, setSelectedPlayerTab] = useState(liveStream.activePlatform || 'youtube');
+
+            // Admin & Modal State
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [showLoginModal, setShowLoginModal] = useState(false);
+            const [adminPassword, setAdminPassword] = useState("");
+            const [showPassword, setShowPassword] = useState(false);
+            const [loginError, setLoginError] = useState("");
+            const [activeAdminTab, setActiveAdminTab] = useState("livestream");
+            const [toastMessage, setToastMessage] = useState(null);
+
+            // Active Tab for Jaza Saz Section
+            const [jazaLanguageTab, setJazaLanguageTab] = useState('ku');
+
+            // Edit Live Stream (Multi-Platform)
+            const [editLiveTitle, setEditLiveTitle] = useState(liveStream.title);
+            const [editLivePlatform, setEditLivePlatform] = useState(liveStream.activePlatform || "youtube");
+            const [editLiveYtId, setEditLiveYtId] = useState(liveStream.youtubeId);
+            const [editLiveFbUrl, setEditLiveFbUrl] = useState(liveStream.facebookUrl || "");
+            const [editLiveTwitch, setEditLiveTwitch] = useState(liveStream.twitchChannel || "");
+            const [editLiveTiktok, setEditLiveTiktok] = useState(liveStream.tiktokUrl || "");
+            const [editLiveInsta, setEditLiveInsta] = useState(liveStream.instagramUrl || "");
+            const [editLiveCustom, setEditLiveCustom] = useState(liveStream.customEmbedUrl || "");
+            const [editLiveChannel, setEditLiveChannel] = useState(liveStream.channelName);
+            const [editLiveDesc, setEditLiveDesc] = useState(liveStream.description);
+            const [editIsLive, setEditIsLive] = useState(liveStream.isLive);
+            
+            // Auto-Record Toggle for Live Stream
+            const [autoRecordLive, setAutoRecordLive] = useState(true);
+
+            // Edit Ticker
+            const [editTickerText, setEditTickerText] = useState(newsTicker.text);
+
+            // Edit Socials & Info
+            const [editSocials, setEditSocials] = useState(socialLinks);
+
+            // Add Video Form State
+            const [newVidTitle, setNewVidTitle] = useState("");
+            const [newVidYtId, setNewVidYtId] = useState("");
+
+            // Add Activity Form State
+            const [newActTitle, setNewActTitle] = useState("");
+            const [newActDate, setNewActDate] = useState("");
+            const [newActTime, setNewActTime] = useState("");
+            const [newActLocation, setNewActLocation] = useState("");
+            const [newActDesc, setNewActDesc] = useState("");
+
+            // Add Poem Form State
+            const [newPoemTitle, setNewPoemTitle] = useState("");
+            const [newPoemPoet, setNewPoemPoet] = useState("");
+            const [newPoemLine1, setNewPoemLine1] = useState("");
+            const [newPoemLine2, setNewPoemLine2] = useState("");
+
+            // UI States
+            const [activeStation, setActiveStation] = useState(0);
+            const [copiedAddress, setCopiedAddress] = useState(false);
+            const [copiedEmail, setCopiedEmail] = useState(false);
+            const [activeVideoModal, setActiveVideoModal] = useState(null);
+
+            // Guestbook User Inputs
+            const [newName, setNewName] = useState("");
+            const [newNote, setNewNote] = useState("");
+            const [selectedBadge, setSelectedBadge] = useState("🏛️ کلتوور دۆست");
+            const [selectedPoemIndex, setSelectedPoemIndex] = useState(0);
+
+            const showToast = (msg) => {
+                setToastMessage(msg);
+                setTimeout(() => setToastMessage(null), 4000);
+            };
+
+            const pushToGlobalCloud = async (fullData) => {
+                const now = Date.now();
+                lastUpdatedRef.current = now;
+                const payload = { ...fullData, timestamp: now };
+
+                try {
+                    if (window.BroadcastChannel) {
+                        const bc = new BroadcastChannel('kurnu_channel');
+                        bc.postMessage(payload);
+                        bc.close();
+                    }
+                } catch(e) {}
+
+                try {
+                    const strData = JSON.stringify(payload);
+                    const encoded = encodeURIComponent(strData);
+                    await fetch(`${PUBLIC_SYNC_URL}UpdateValue/${CLOUD_SYNC_KEY}/${encoded}`, { method: 'POST' });
+                    setIsCloudConnected(true);
+                } catch(e) {
+                    console.warn("Cloud push warning:", e);
+                }
+            };
+
+            const fetchGlobalCloud = async () => {
+                try {
+                    const res = await fetch(`${PUBLIC_SYNC_URL}GetValue/${CLOUD_SYNC_KEY}`);
+                    if (res.ok) {
+                        const text = await res.text();
+                        if (text && text !== "null" && text !== "") {
+                            const parsed = JSON.parse(decodeURIComponent(text));
+                            if (parsed && parsed.timestamp && parsed.timestamp > lastUpdatedRef.current) {
+                                lastUpdatedRef.current = parsed.timestamp;
+                                if (parsed.liveStream) {
+                                    setLiveStream(parsed.liveStream);
+                                    if (parsed.liveStream.activePlatform) {
+                                        setSelectedPlayerTab(parsed.liveStream.activePlatform);
+                                    }
+                                }
+                                if (parsed.newsTicker) setNewsTicker(parsed.newsTicker);
+                                if (parsed.socialLinks) {
+                                    setSocialLinks(parsed.socialLinks);
+                                    setEditSocials(parsed.socialLinks);
+                                }
+                                if (parsed.videoArchive) setVideoArchive(parsed.videoArchive);
+                                if (parsed.poems) setPoems(parsed.poems);
+                                if (parsed.stations) setStations(parsed.stations);
+                                if (parsed.messages) setMessages(parsed.messages);
+                                if (parsed.activities) setActivities(parsed.activities);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Cloud poll error:", e);
+                }
+            };
+
+            useEffect(() => {
+                const interval = setInterval(fetchGlobalCloud, 3000);
+                fetchGlobalCloud();
+
+                let bc;
+                try {
+                    if (window.BroadcastChannel) {
+                        bc = new BroadcastChannel('kurnu_channel');
+                        bc.onmessage = (e) => {
+                            if (e.data) {
+                                if (e.data.liveStream) {
+                                    setLiveStream(e.data.liveStream);
+                                    if (e.data.liveStream.activePlatform) {
+                                        setSelectedPlayerTab(e.data.liveStream.activePlatform);
+                                    }
+                                }
+                                if (e.data.newsTicker) setNewsTicker(e.data.newsTicker);
+                                if (e.data.socialLinks) {
+                                    setSocialLinks(e.data.socialLinks);
+                                    setEditSocials(e.data.socialLinks);
+                                }
+                                if (e.data.videoArchive) setVideoArchive(e.data.videoArchive);
+                                if (e.data.poems) setPoems(e.data.poems);
+                                if (e.data.stations) setStations(e.data.stations);
+                                if (e.data.messages) setMessages(e.data.messages);
+                                if (e.data.activities) setActivities(e.data.activities);
+                            }
+                        };
+                    }
+                } catch(e) {}
+
+                return () => {
+                    clearInterval(interval);
+                    if (bc) bc.close();
+                };
+            }, []);
+
+            const handleAdminLogin = (e) => {
+                e.preventDefault();
+                if (adminPassword === "07718917575" || adminPassword === "admin" || adminPassword === "kurdistan") {
+                    setIsAdmin(true);
+                    setShowLoginModal(false);
+                    setAdminPassword("");
+                    setLoginError("");
+                    showToast("بەخێربێیت بەڕێوەبەر! بە سەرکەوتوویی چوویە ناو سیستەمەکە.");
+                } else {
+                    setLoginError("تێپەڕەوشە هەڵەیە! تکایە دووبارە هەوڵبدەرەوە.");
+                }
+            };
+
+            const handleLogout = () => {
+                setIsAdmin(false);
+                showToast("لە سیستەمی بەڕێوەبەر چوویتە دەرەوە.");
+            };
+
+            const handleSaveLiveStream = async (e) => {
+                e.preventDefault();
+                const cleanYtId = extractYoutubeId(editLiveYtId);
+                const liveData = {
+                    isLive: editIsLive,
+                    title: editLiveTitle,
+                    activePlatform: editLivePlatform,
+                    youtubeId: cleanYtId,
+                    facebookUrl: editLiveFbUrl,
+                    twitchChannel: editLiveTwitch,
+                    tiktokUrl: editLiveTiktok,
+                    instagramUrl: editLiveInsta,
+                    customEmbedUrl: editLiveCustom,
+                    channelName: editLiveChannel,
+                    description: editLiveDesc
+                };
+
+                let updatedVideos = [...videoArchive];
+
+                if (editIsLive && autoRecordLive && cleanYtId) {
+                    const alreadyArchived = updatedVideos.some(v => extractYoutubeId(v.youtubeId) === cleanYtId);
+                    if (!alreadyArchived) {
+                        const today = new Date();
+                        const kurdishDate = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+                        const autoVideo = {
+                            id: "v-auto-" + Date.now(),
+                            title: editLiveTitle || "پەخشی ڕاستەوخۆی ماڵی ئەحەی کوڕنوو",
+                            youtubeId: cleanYtId,
+                            category: "تۆمارکراوی ئۆتۆماتیکی",
+                            date: kurdishDate
+                        };
+                        updatedVideos = [autoVideo, ...updatedVideos];
+                        setVideoArchive(updatedVideos);
+                        saveLocalData('kurnu_videos', updatedVideos);
+                    }
+                }
+
+                setLiveStream(liveData);
+                setSelectedPlayerTab(editLivePlatform);
+                saveLocalData('kurnu_livestream', liveData);
+                await pushToGlobalCloud({ liveStream: liveData, newsTicker, socialLinks, videoArchive: updatedVideos, poems, stations, messages, activities });
+                
+                if (editIsLive && autoRecordLive) {
+                    showToast("پەخشی فرە پلاتفۆڕم دەستی پێکرد و لە ئەرشیفدا تۆمارکرا!");
+                } else {
+                    showToast("زانیارییەکانی پەخشی ڕاستەوخۆ نوێکرانەوە!");
+                }
+            };
+
+            const handleSaveTicker = async (e) => {
+                e.preventDefault();
+                const tickerData = { text: editTickerText, active: true };
+                setNewsTicker(tickerData);
+                saveLocalData('kurnu_ticker', tickerData);
+                await pushToGlobalCloud({ liveStream, newsTicker: tickerData, socialLinks, videoArchive, poems, stations, messages, activities });
+                showToast("شریتی هەواڵ بە سەرکەوتوویی نوێکرایەوە!");
+            };
+
+            const handleSaveSocials = async (e) => {
+                e.preventDefault();
+                setSocialLinks(editSocials);
+                saveLocalData('kurnu_socials', editSocials);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks: editSocials, videoArchive, poems, stations, messages, activities });
+                showToast("زانیارییەکانی پەیوەندی و ئیمەیڵ پاشەکەوت کران!");
+            };
+
+            const handleAddActivity = async (e) => {
+                e.preventDefault();
+                if (newActTitle.trim()) {
+                    const newAct = {
+                        id: "act-" + Date.now(),
+                        title: newActTitle,
+                        date: newActDate || "بەزووترین کات",
+                        time: newActTime || "٠٤:٠٠ی ئێوارە",
+                        location: newActLocation || socialLinks.address,
+                        desc: newActDesc
+                    };
+                    const updated = [newAct, ...activities];
+                    setActivities(updated);
+                    saveLocalData('kurnu_activities', updated);
+                    setNewActTitle(""); setNewActDate(""); setNewActTime(""); setNewActLocation(""); setNewActDesc("");
+                    await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages, activities: updated });
+                    showToast("چالاکی نوێ بە سەرکەوتوویی زیادکرا!");
+                }
+            };
+
+            const handleDeleteActivity = async (id) => {
+                const updated = activities.filter(a => a.id !== id);
+                setActivities(updated);
+                saveLocalData('kurnu_activities', updated);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages, activities: updated });
+                showToast("چالاکیەکە سڕایەوە!");
+            };
+
+            const handleAddVideo = async (e) => {
+                e.preventDefault();
+                if (newVidTitle.trim() && newVidYtId.trim()) {
+                    const cleanYtId = extractYoutubeId(newVidYtId);
+                    const today = new Date();
+                    const kurdishDate = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+                    const newVid = {
+                        id: "v-" + Date.now(),
+                        title: newVidTitle,
+                        youtubeId: cleanYtId,
+                        category: "تۆمارکراو",
+                        date: kurdishDate
+                    };
+                    const updated = [newVid, ...videoArchive];
+                    setVideoArchive(updated);
+                    saveLocalData('kurnu_videos', updated);
+                    setNewVidTitle(""); setNewVidYtId("");
+                    await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages, activities });
+                    showToast("ڤیدیۆکە ڕاستەوخۆ خسترا ئەرشیفەوە!");
+                }
+            };
+
+            const handleDeleteVideo = async (id) => {
+                const updated = videoArchive.filter(v => v.id !== id);
+                setVideoArchive(updated);
+                saveLocalData('kurnu_videos', updated);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages, activities });
+                showToast("ڤیدیۆکە سڕایەوە!");
+            };
+
+            const handleAddPoem = async (e) => {
+                e.preventDefault();
+                if (newPoemTitle.trim() && newPoemPoet.trim()) {
+                    const newP = {
+                        id: "poem-" + Date.now(),
+                        title: newPoemTitle,
+                        poet: newPoemPoet,
+                        stanzas: [
+                            { line1: newPoemLine1 || "دەستی ڕێزم بۆ سلێمانی", line2: "هەوارگەی شادمانی" }
+                        ]
+                    };
+                    const updated = [...poems, newP];
+                    setPoems(updated);
+                    saveLocalData('kurnu_poems', updated);
+                    setNewPoemTitle(""); setNewPoemPoet(""); setNewPoemLine1(""); setNewPoemLine2("");
+                    await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems: updated, stations, messages, activities });
+                    showToast("شیعری نوێ بۆ دیوانەکە زیادکرا!");
+                }
+            };
+
+            const handleDeletePoem = async (id) => {
+                const updated = poems.filter(p => p.id !== id);
+                setPoems(updated);
+                saveLocalData('kurnu_poems', updated);
+                if (selectedPoemIndex >= updated.length) setSelectedPoemIndex(0);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems: updated, stations, messages, activities });
+                showToast("شیعرەکە سڕایەوە!");
+            };
+
+            const handleDeleteMessage = async (id) => {
+                const updated = messages.filter(m => m.id !== id);
+                setMessages(updated);
+                saveLocalData('kurnu_messages', updated);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages, activities });
+                showToast("پەیامەکە سڕایەوە!");
+            };
+
+            const handleUpdateStation = async (index, newTitle, newDesc) => {
+                const updated = [...stations];
+                updated[index] = { ...updated[index], title: newTitle, desc: newDesc };
+                setStations(updated);
+                saveLocalData('kurnu_stations', updated);
+                await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations: updated, messages, activities });
+                showToast("وێستگەکە دەستکاری کرا!");
+            };
+
+            const handleAddMessage = async (e) => {
+                e.preventDefault();
+                if (newName.trim() && newNote.trim()) {
+                    const today = new Date();
+                    const kurdishDate = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+                    const newMsg = { id: Date.now().toString(), name: newName, note: newNote, date: kurdishDate, badge: selectedBadge };
+
+                    const updated = [newMsg, ...messages];
+                    setMessages(updated);
+                    saveLocalData('kurnu_messages', updated);
+                    showToast("یادگارییەکەت بە سەرکەوتوویی تۆمارکرا!");
+                    setNewName(""); setNewNote("");
+                    await pushToGlobalCloud({ liveStream, newsTicker, socialLinks, videoArchive, poems, stations, messages: updated, activities });
+                }
+            };
+
+            const copyAddress = () => {
+                const text = `${socialLinks.address} - کەناڵی گەڕیان میدیا`;
+                navigator.clipboard.writeText(text).then(() => {
+                    setCopiedAddress(true);
+                    setTimeout(() => setCopiedAddress(false), 3000);
+                });
+            };
+
+            const copyEmail = () => {
+                if (!socialLinks.email) return;
+                navigator.clipboard.writeText(socialLinks.email).then(() => {
+                    setCopiedEmail(true);
+                    setTimeout(() => setCopiedEmail(false), 3000);
+                });
+            };
+
+            // Dynamic Embed Frame Renderer
+            const renderLiveEmbed = () => {
+                if (selectedPlayerTab === 'youtube') {
+                    const ytId = extractYoutubeId(liveStream.youtubeId);
+                    return (
+                        <iframe 
+                            className="w-full h-full"
+                            src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=0`}
+                            title="پەخشی ڕاستەوخۆی یووتیووب"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                        ></iframe>
+                    );
+                } else if (selectedPlayerTab === 'facebook') {
+                    const fbEncoded = encodeURIComponent(liveStream.facebookUrl || socialLinks.facebook);
+                    return (
+                        <iframe 
+                            className="w-full h-full"
+                            src={`https://www.facebook.com/plugins/video.php?href=${fbEncoded}&show_text=false&autoplay=true`}
+                            title="پەخشی ڕاستەوخۆی فەیسبووک"
+                            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                            allowFullScreen
+                        ></iframe>
+                    );
+                } else if (selectedPlayerTab === 'twitch') {
+                    const channel = liveStream.twitchChannel || "garyanmedia";
+                    const host = window.location.hostname || "localhost";
+                    return (
+                        <iframe 
+                            className="w-full h-full"
+                            src={`https://player.twitch.tv/?channel=${channel}&parent=${host}`}
+                            title="پەخشی ڕاستەوخۆی تویچ"
+                            allowFullScreen
+                        ></iframe>
+                    );
+                } else if (selectedPlayerTab === 'custom' && liveStream.customEmbedUrl) {
+                    return (
+                        <iframe 
+                            className="w-full h-full"
+                            src={liveStream.customEmbedUrl}
+                            title="پەخشی تایبەت"
+                            allowFullScreen
+                        ></iframe>
+                    );
+                }
+                
+                // Fallback YouTube
+                return (
+                    <iframe 
+                        className="w-full h-full"
+                        src={`https://www.youtube.com/embed/${extractYoutubeId(liveStream.youtubeId)}?autoplay=1&mute=0`}
+                        title="پەخشی ڕاستەوخۆ"
+                        allowFullScreen
+                    ></iframe>
+                );
+            };
+
+            return (
+                <div className="min-h-screen parchment-bg flex flex-col justify-between">
+                    
+                    {/* Toast Notification */}
+                    {toastMessage && (
+                        <div className="fixed bottom-6 left-6 z-50 bg-kurdishCharcoal text-white px-6 py-4 rounded-xl shadow-2xl border-r-4 border-kurdishGold flex items-center space-x-3 space-x-reverse animate-bounce max-w-md">
+                            <i className="fa-solid fa-satellite-dish text-kurdishGold text-xl"></i>
+                            <span className="font-medium text-xs leading-relaxed">{toastMessage}</span>
+                        </div>
+                    )}
+
+                    {/* Live Ticker Bar */}
+                    {newsTicker.active && newsTicker.text && (
+                        <div className="bg-kurdishRed text-white py-2 px-4 border-b border-amber-600 overflow-hidden relative shadow-md">
+                            <div className="max-w-7xl mx-auto flex items-center">
+                                <span className="bg-amber-500 text-kurdishCharcoal text-xs font-black px-3 py-1 rounded-md ml-3 flex items-center whitespace-nowrap z-10 shadow-sm">
+                                    <i className="fa-solid fa-bullhorn ml-1.5 animate-pulse"></i>
+                                    ڕاگەیەندراوی بەپەلە
+                                </span>
+                                <div className="overflow-hidden relative w-full">
+                                    <p className="whitespace-nowrap text-xs font-semibold inline-block animate-ticker">
+                                        {newsTicker.text}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Header */}
+                    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-amber-200 shadow-sm">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+                            <div className="flex items-center space-x-3 space-x-reverse">
+                                <div className="w-12 h-12 bg-gradient-to-br from-kurdishRed to-amber-700 text-white rounded-2xl flex items-center justify-center text-2xl shadow-md border-2 border-amber-300 relative">
+                                    <i className="fa-solid fa-tower-cell"></i>
+                                    {isCloudConnected && (
+                                        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white animate-ping" title="سێرڤەری گشتی بەستراوەتەوە"></span>
+                                    )}
+                                </div>
+                                <div>
+                                    <div className="flex items-center space-x-2 space-x-reverse">
+                                        <h1 className="font-black text-xl text-kurdishRed leading-tight">ماڵی کلتووری ئەحەی کوڕنوو</h1>
+                                        <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold border border-emerald-300 flex items-center">
+                                            <i className="fa-solid fa-tower-broadcast ml-1"></i>
+                                            پەخشی فرە-پلاتفۆڕم (Multi-Stream)
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-amber-800 font-medium flex items-center gap-2">
+                                        <span>{socialLinks.address}</span>
+                                        {socialLinks.email && (
+                                            <span className="text-amber-900 border-r border-amber-300 pr-2 font-mono" dir="ltr">
+                                                <i className="fa-regular fa-envelope ml-1 text-kurdishGold"></i>{socialLinks.email}
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center space-x-2 sm:space-x-4 space-x-reverse">
+                                <a href="#activities" className="hidden lg:flex items-center px-3.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-xs font-bold transition border border-amber-300">
+                                    <i className="fa-solid fa-calendar-check ml-1.5 text-kurdishGold"></i>
+                                    چالاکییەکان
+                                </a>
+
+                                <a href="#jaza-saz" className="hidden md:flex items-center px-3.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-xs font-bold transition border border-amber-300">
+                                    <i className="fa-solid fa-guitar ml-1.5 text-kurdishGold"></i>
+                                    جەزای ساز
+                                </a>
+
+                                {liveStream.isLive && (
+                                    <a href="#livestream" className="hidden sm:flex items-center px-3.5 py-1.5 bg-red-600 text-white rounded-full text-xs font-black shadow-md live-glow animate-pulse">
+                                        <span className="w-2.5 h-2.5 bg-white rounded-full ml-2"></span>
+                                        ڕاستەوخۆ (ON AIR)
+                                    </a>
+                                )}
+
+                                <button 
+                                    onClick={() => playKurdishMelody()}
+                                    className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-xs font-bold transition flex items-center shadow-sm"
+                                >
+                                    <i className="fa-solid fa-music ml-1 text-kurdishGold"></i>
+                                    نەوا
+                                </button>
+
+                                {isAdmin ? (
+                                    <div className="flex items-center space-x-2 space-x-reverse">
+                                        <button 
+                                            onClick={() => setShowLoginModal(true)}
+                                            className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center"
+                                        >
+                                            <i className="fa-solid fa-sliders ml-1.5"></i>
+                                            کۆنترۆڵی بەڕێوەبەر (فرە-پەخش)
+                                        </button>
+                                        <button 
+                                            onClick={handleLogout}
+                                            className="px-2.5 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl text-xs font-bold transition"
+                                            title="دەرهاتن"
+                                        >
+                                            <i className="fa-solid fa-right-from-bracket"></i>
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button 
+                                        onClick={() => setShowLoginModal(true)}
+                                        className="px-3.5 py-1.5 bg-kurdishRed hover:bg-amber-900 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center"
+                                    >
+                                        <i className="fa-solid fa-lock ml-1.5"></i>
+                                        چوونەژوورەوەی بەڕێوەبەر
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Banner Section */}
+                    <section className="relative overflow-hidden bg-gradient-to-b from-amber-900 via-kurdishRed to-amber-950 text-white py-12 shadow-xl">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+                            <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold backdrop-blur-md mb-4 gap-2">
+                                <i className="fa-solid fa-satellite-dish text-kurdishGold animate-spin-slow"></i>
+                                پەخشی هاوکات لە: یووتیووب • فەیسبووک • تیکتۆک • ئینستاگرام
+                            </div>
+                            <h2 className="text-3xl sm:text-5xl font-black text-amber-100 leading-tight max-w-3xl mx-auto">
+                                پەخشی ڕاستەوخۆ و بەرنامە کلتوورییەکانی <span className="text-kurdishGold border-b-4 border-kurdishGold pb-1">شاری سلێمانی</span>
+                            </h2>
+                            <p className="text-amber-100/90 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mt-4 font-light">
+                                ماڵی کلتووری ئەحەی کوڕنوو بەڕێوەدەبرێت لەلایەن هونەرمەند <strong className="font-bold text-amber-200">جەزای ساز</strong> و ستافی <strong className="font-bold text-amber-200">کۆمەڵەی هونەری میللی کوردستان</strong> لە سەرجەم تۆڕە کۆمەڵایەتییەکاندا.
+                            </p>
+                            
+                            {/* Platform Shortcut Icons */}
+                            <div className="flex justify-center items-center gap-3 mt-6">
+                                <a href={socialLinks.youtube} target="_blank" rel="noreferrer" className="bg-red-600/80 hover:bg-red-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center backdrop-blur-sm shadow border border-red-400/30">
+                                    <i className="fa-brands fa-youtube text-lg ml-1.5"></i>
+                                    YouTube Live
+                                </a>
+                                <a href={socialLinks.facebook} target="_blank" rel="noreferrer" className="bg-blue-600/80 hover:bg-blue-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center backdrop-blur-sm shadow border border-blue-400/30">
+                                    <i className="fa-brands fa-facebook-f text-base ml-1.5"></i>
+                                    Facebook Live
+                                </a>
+                                {socialLinks.tiktok && (
+                                    <a href={socialLinks.tiktok} target="_blank" rel="noreferrer" className="bg-black/80 hover:bg-black text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center backdrop-blur-sm shadow border border-gray-600">
+                                        <i className="fa-brands fa-tiktok text-base ml-1.5"></i>
+                                        TikTok Live
+                                    </a>
+                                )}
+                                {socialLinks.instagram && (
+                                    <a href={socialLinks.instagram} target="_blank" rel="noreferrer" className="bg-pink-600/80 hover:bg-pink-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center backdrop-blur-sm shadow border border-pink-400/30">
+                                        <i className="fa-brands fa-instagram text-base ml-1.5"></i>
+                                        Instagram
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Live Stream Section with Platform Selector */}
+                    <section id="livestream" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="bg-white rounded-3xl shadow-xl border border-amber-200 overflow-hidden p-6 sm:p-8">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 pb-4 border-b border-gray-100 gap-4">
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                                        {liveStream.isLive ? (
+                                            <span className="inline-flex items-center px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-black animate-pulse border border-red-300">
+                                                <i className="fa-solid fa-circle ml-1.5 text-xs text-red-600"></i>
+                                                پەخشی ڕاستەوخۆی هاوکات (LIVE)
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-bold">
+                                                <i className="fa-solid fa-video-slash ml-1.5"></i>
+                                                پەخش دەستپێنەکردووە
+                                            </span>
+                                        )}
+                                        <span className="text-xs text-amber-800 font-semibold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                                            {liveStream.channelName}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-2xl font-black text-kurdishCharcoal">{liveStream.title}</h3>
+                                </div>
+
+                                {/* Platform Switch Tabs for Live Viewing */}
+                                <div className="flex flex-wrap items-center gap-1.5 bg-amber-50 p-1.5 rounded-2xl border border-amber-200">
+                                    <button 
+                                        onClick={() => setSelectedPlayerTab('youtube')}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center ${selectedPlayerTab === 'youtube' ? 'bg-red-600 text-white shadow' : 'text-gray-700 hover:bg-amber-100'}`}
+                                    >
+                                        <i className="fa-brands fa-youtube ml-1"></i>
+                                        YouTube
+                                    </button>
+                                    <button 
+                                        onClick={() => setSelectedPlayerTab('facebook')}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center ${selectedPlayerTab === 'facebook' ? 'bg-blue-600 text-white shadow' : 'text-gray-700 hover:bg-amber-100'}`}
+                                    >
+                                        <i className="fa-brands fa-facebook-f ml-1"></i>
+                                        Facebook
+                                    </button>
+                                    {liveStream.twitchChannel && (
+                                        <button 
+                                            onClick={() => setSelectedPlayerTab('twitch')}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center ${selectedPlayerTab === 'twitch' ? 'bg-purple-600 text-white shadow' : 'text-gray-700 hover:bg-amber-100'}`}
+                                        >
+                                            <i className="fa-brands fa-twitch ml-1"></i>
+                                            Twitch
+                                        </button>
+                                    )}
+                                    {liveStream.customEmbedUrl && (
+                                        <button 
+                                            onClick={() => setSelectedPlayerTab('custom')}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center ${selectedPlayerTab === 'custom' ? 'bg-amber-600 text-white shadow' : 'text-gray-700 hover:bg-amber-100'}`}
+                                        >
+                                            <i className="fa-solid fa-play ml-1"></i>
+                                            سێرڤەری تایبەت
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                <div className="lg:col-span-8">
+                                    <div className="relative rounded-2xl overflow-hidden bg-black aspect-video shadow-lg border border-gray-800">
+                                        {renderLiveEmbed()}
+                                    </div>
+                                </div>
+
+                                <div className="lg:col-span-4 flex flex-col justify-between bg-amber-50/60 rounded-2xl p-6 border border-amber-200/60">
+                                    <div className="space-y-4">
+                                        <div className="flex items-center space-x-2 space-x-reverse text-amber-900 font-bold border-b border-amber-200 pb-3">
+                                            <i className="fa-solid fa-tower-broadcast text-kurdishGold"></i>
+                                            <span>بەستەری ڕاستەوخۆ لە پلاتفۆڕمەکان</span>
+                                        </div>
+                                        
+                                        <p className="text-xs text-gray-700 leading-relaxed font-normal">
+                                            {liveStream.description}
+                                        </p>
+
+                                        {/* Multi-Stream Links List */}
+                                        <div className="space-y-2 pt-2">
+                                            <p className="text-[11px] font-bold text-amber-900">سەیری لاڤەکە بکە لە تۆڕی دڵخوازی خۆت:</p>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <a href={socialLinks.youtube} target="_blank" rel="noreferrer" className="p-2 bg-white hover:bg-red-50 text-red-700 rounded-xl text-[11px] font-bold border border-red-200 flex items-center justify-center">
+                                                    <i className="fa-brands fa-youtube ml-1"></i> YouTube
+                                                </a>
+                                                <a href={socialLinks.facebook} target="_blank" rel="noreferrer" className="p-2 bg-white hover:bg-blue-50 text-blue-700 rounded-xl text-[11px] font-bold border border-blue-200 flex items-center justify-center">
+                                                    <i className="fa-brands fa-facebook-f ml-1"></i> Facebook
+                                                </a>
+                                                {socialLinks.tiktok && (
+                                                    <a href={socialLinks.tiktok} target="_blank" rel="noreferrer" className="p-2 bg-white hover:bg-gray-100 text-gray-900 rounded-xl text-[11px] font-bold border border-gray-300 flex items-center justify-center">
+                                                        <i className="fa-brands fa-tiktok ml-1"></i> TikTok
+                                                    </a>
+                                                )}
+                                                {socialLinks.instagram && (
+                                                    <a href={socialLinks.instagram} target="_blank" rel="noreferrer" className="p-2 bg-white hover:bg-pink-50 text-pink-700 rounded-xl text-[11px] font-bold border border-pink-200 flex items-center justify-center">
+                                                        <i className="fa-brands fa-instagram ml-1"></i> Instagram
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="pt-4 mt-4 border-t border-amber-200 space-y-2">
+                                        <button 
+                                            onClick={copyAddress} 
+                                            className="w-full py-2.5 px-4 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 space-x-reverse"
+                                        >
+                                            <i className="fa-solid fa-location-dot text-kurdishGold"></i>
+                                            <span>{copiedAddress ? "ناونیشانەکە کۆپی کرا!" : "کۆپیکردنی ناونیشانی ماڵەکە"}</span>
+                                        </button>
+                                        
+                                        {socialLinks.email && (
+                                            <button 
+                                                onClick={copyEmail} 
+                                                className="w-full py-2 px-4 bg-white hover:bg-amber-50 text-gray-700 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 space-x-reverse border border-amber-200"
+                                            >
+                                                <i className="fa-regular fa-envelope text-kurdishGold"></i>
+                                                <span>{copiedEmail ? "ئیمەیڵەکە کۆپی کرا!" : socialLinks.email}</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Cultural Activities Section */}
+                    <section id="activities" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 border-b border-amber-200 pb-4 gap-4">
+                            <div>
+                                <span className="text-xs font-extrabold text-kurdishGold bg-amber-100 px-3.5 py-1.5 rounded-full uppercase tracking-wider">کۆڕ و چالاکییەکان</span>
+                                <h3 className="text-3xl font-black text-kurdishCharcoal mt-2">چالاکییە کلتووری و فەرهەنگییەکانی ماڵی ئەحەی کوڕنوو</h3>
+                            </div>
+                            <span className="text-xs bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl font-bold border border-amber-300">
+                                {activities.length} چالاکی تۆمارکراوە
+                            </span>
+                        </div>
+
+                        {activities.length === 0 ? (
+                            <div className="bg-white rounded-3xl p-12 text-center border border-amber-200 shadow-sm">
+                                <i className="fa-solid fa-calendar-xmark text-4xl text-amber-400 mb-3"></i>
+                                <p className="text-gray-500 font-bold text-sm">لە ئێستادا هیچ چالاکییەک لێرەدا تۆمار نەکراوە.</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {activities.map((act) => (
+                                    <div key={act.id} className="bg-white rounded-3xl p-6 shadow-md hover:shadow-xl transition border border-amber-200/80 flex flex-col justify-between relative overflow-hidden group">
+                                        <div className="absolute top-0 right-0 w-2 h-full bg-kurdishGold group-hover:bg-kurdishRed transition-colors"></div>
+                                        <div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                                <span className="bg-amber-100 text-amber-900 text-[11px] font-black px-3 py-1 rounded-lg border border-amber-200 flex items-center">
+                                                    <i className="fa-regular fa-calendar-check ml-1 text-kurdishGold"></i>
+                                                    {act.date}
+                                                </span>
+                                                <span className="bg-gray-100 text-gray-700 text-[11px] font-bold px-3 py-1 rounded-lg flex items-center">
+                                                    <i className="fa-regular fa-clock ml-1 text-kurdishGold"></i>
+                                                    {act.time}
+                                                </span>
+                                            </div>
+                                            <h4 className="text-xl font-black text-kurdishCharcoal mb-2">{act.title}</h4>
+                                            <p className="text-xs text-gray-600 leading-relaxed mb-4 font-light">{act.desc}</p>
+                                        </div>
+                                        <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-amber-900 font-semibold">
+                                            <span className="flex items-center">
+                                                <i className="fa-solid fa-location-dot ml-1.5 text-kurdishGold"></i>
+                                                {act.location}
+                                            </span>
+                                            <span className="text-[10px] bg-emerald-50 text-emerald-800 px-2 py-1 rounded-md font-bold">بەشداری بەخۆڕاییە</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    {/* Jaza Saz & Cultural Showcase Section */}
+                    <section id="jaza-saz" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="bg-gradient-to-br from-amber-900 via-amber-950 to-kurdishRed text-white rounded-3xl p-8 shadow-2xl relative overflow-hidden border border-amber-500/30">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-amber-500/30 pb-6 mb-8 gap-4">
+                                <div>
+                                    <span className="text-xs font-extrabold text-amber-300 bg-amber-900/80 border border-amber-400/30 px-3.5 py-1.5 rounded-full uppercase tracking-wider">
+                                        ژەنیاری دیار و پارێزەری فۆلکلۆری کوردی
+                                    </span>
+                                    <h3 className="text-3xl font-black text-amber-100 mt-2">مامۆستا جەزای ساز و پڕۆژە فەرهەنگییەکان</h3>
+                                    <p className="text-xs text-amber-200/80 mt-1">سەرۆکی کۆمەڵەی هونەری میللی کوردستان، سەرپەرشتیاری ماڵی کلتووری ئەحەی کوڕنوو و کەناڵی گەڕیان میدیا</p>
+                                </div>
+
+                                {/* Language Switcher */}
+                                <div className="flex items-center bg-black/40 p-1.5 rounded-2xl border border-amber-400/20">
+                                    <button 
+                                        onClick={() => setJazaLanguageTab('ku')}
+                                        className={`px-4 py-2 rounded-xl text-xs font-bold transition ${jazaLanguageTab === 'ku' ? 'bg-kurdishGold text-white shadow' : 'text-amber-200 hover:text-white'}`}
+                                    >
+                                        کوردی
+                                    </button>
+                                    <button 
+                                        onClick={() => setJazaLanguageTab('en')}
+                                        className={`px-4 py-2 rounded-xl text-xs font-bold transition ${jazaLanguageTab === 'en' ? 'bg-kurdishGold text-white shadow' : 'text-amber-200 hover:text-white'}`}
+                                    >
+                                        English (About Jaza Saz)
+                                    </button>
+                                </div>
+                            </div>
+
+                            {jazaLanguageTab === 'ku' ? (
+                                <div className="space-y-8">
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-black/30 p-6 sm:p-8 rounded-2xl border border-amber-400/20 backdrop-blur-md">
+                                        <div className="lg:col-span-8 space-y-4">
+                                            <div className="flex items-center space-x-3 space-x-reverse">
+                                                <div className="w-10 h-10 bg-amber-500/20 text-amber-300 rounded-xl flex items-center justify-center text-xl font-bold">
+                                                    <i className="fa-solid fa-guitar"></i>
+                                                </div>
+                                                <h4 className="text-2xl font-black text-amber-200">کورتەی ژیاننامە و ڕوانگە</h4>
+                                            </div>
+                                            <p className="text-sm text-amber-100/90 leading-relaxed font-light">
+                                                <strong className="text-amber-300 font-bold">مامۆستا جەزای ساز (جەزا ئەحمەد)</strong> هونەرمەند، ژەنیاری دیار و بەرچاوی ئامێری ساز و کەسایەتییەکی ناسراوی بواری فەرهەنگ و کەلەپووری شاری سلێمانییە. لە ساڵانی گەنجییەوە خزمەتێکی گەورە و بێپچڕانی بە مۆسیقای فۆلکلۆری کوردی و زیندووکردنەوەی ئاوازە ڕەسەنەکان کردووە.
+                                            </p>
+                                            <p className="text-sm text-amber-100/90 leading-relaxed font-light">
+                                                وەک <strong className="text-amber-300 font-bold">سەرۆکی کۆمەڵەی هونەری میللی کوردستان</strong>، مامۆستا جەزای ساز ماڵی کلتووری ئەحەی کوڕنووی کردووەتە مۆڵگەیەک بۆ گردبوونەوەی ژەنیاران، هونەرمەندان، شاعیران و کەسایەتییە کلتوورییەکانی شاری سلێمانی و بەردەوام لە ڕێگەی کەناڵی <strong className="text-amber-300 font-bold">گەڕیان میدیا</strong>وە نەوا و گۆرانییە فۆلکلۆرییەکان دەگەیەنێتە بینەران.
+                                            </p>
+                                        </div>
+
+                                        <div className="lg:col-span-4 bg-amber-900/50 p-6 rounded-2xl border border-amber-400/30 text-center space-y-3">
+                                            <div className="w-16 h-16 bg-kurdishGold text-white rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-lg">
+                                                <i className="fa-solid fa-music"></i>
+                                            </div>
+                                            <h5 className="font-bold text-amber-200 text-sm">خزمەتی هونەری و کلتووری</h5>
+                                            <p className="text-xs text-amber-100/80 leading-relaxed">
+                                                جەزای ساز سەرپەرشتی ڕاستەوخۆی سەرجەم کۆڕە مۆسیقییەکان، تۆمارکردنی بەرنامە فۆلکلۆرییەکان و نۆژەنکردنەوەی چالاکییەکانی <strong className="text-amber-300">ماڵی کلتووری ئەحەی کوڕنوو</strong> دەکات.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <h4 className="text-xl font-black text-amber-200 mb-4 flex items-center">
+                                            <i className="fa-solid fa-list-check ml-2 text-kurdishGold"></i>
+                                            گرنگترین پڕۆژە و دەستپێشخۆرییە فەرهەنگییەکانی جەزای ساز
+                                        </h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {defaultJazaProjects.map((p) => (
+                                                <div key={p.id} className="bg-black/30 p-6 rounded-2xl border border-amber-400/20 hover:border-amber-400/50 transition">
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <div className="w-10 h-10 bg-amber-500/20 text-kurdishGold rounded-xl flex items-center justify-center text-lg">
+                                                            <i className={`fa-solid ${p.icon}`}></i>
+                                                        </div>
+                                                        <span className="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2.5 py-1 rounded-full border border-amber-400/30">
+                                                            {p.tag}
+                                                        </span>
+                                                    </div>
+                                                    <h5 className="font-bold text-lg text-amber-100 mb-2">{p.title}</h5>
+                                                    <p className="text-xs text-amber-100/80 leading-relaxed font-light">{p.desc}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-6 text-left" dir="ltr">
+                                    <div className="bg-black/30 p-8 rounded-2xl border border-amber-400/20 space-y-4">
+                                        <h4 className="text-2xl font-black text-amber-200">About Maestro Jaza Saz & Ahay Kurnu Cultural House</h4>
+                                        <p className="text-sm text-amber-100/90 leading-relaxed">
+                                            <strong className="text-amber-300">Maestro Jaza Saz (Jaza Ahmad)</strong> is a prominent Kurdish musician, master Saz player, and dedicated cultural figure from Sulaymaniyah, Kurdistan Region of Iraq.
+                                        </p>
+                                        <p className="text-sm text-amber-100/90 leading-relaxed">
+                                            As the President of the <strong>Kurdistan Folk Art Association (Komalaya Honari Milli Kurdistan)</strong>, Maestro Jaza Saz has devoted decades to preserving authentic Kurdish folk music, documenting regional musical heritage, and nurturing emerging young musicians.
+                                        </p>
+                                        <p className="text-sm text-amber-100/90 leading-relaxed">
+                                            At the historic <strong>Ahay Kurnu Cultural House</strong> in Sulaymaniyah, Maestro Jaza Saz and his team host regular cultural gatherings, folk music recitals, and multi-platform live broadcasts through <strong>Garyan Media</strong>, connecting Kurdish heritage lovers worldwide.
+                                        </p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="bg-black/30 p-5 rounded-2xl border border-amber-400/20">
+                                            <div className="text-amber-300 text-xl mb-2"><i className="fa-solid fa-guitar"></i></div>
+                                            <h5 className="font-bold text-amber-200 text-sm mb-1">Master Instrumentalist</h5>
+                                            <p className="text-xs text-amber-100/80">Renowned Saz player preserving traditional Kurdish musical scales (Maqams).</p>
+                                        </div>
+                                        <div className="bg-black/30 p-5 rounded-2xl border border-amber-400/20">
+                                            <div className="text-amber-300 text-xl mb-2"><i className="fa-solid fa-tv"></i></div>
+                                            <h5 className="font-bold text-amber-200 text-sm mb-1">Multi-Platform Broadcaster</h5>
+                                            <p className="text-xs text-amber-100/80">Directs broadcasting of folk shows across YouTube, Facebook, and social channels simultaneously.</p>
+                                        </div>
+                                        <div className="bg-black/30 p-5 rounded-2xl border border-amber-400/20">
+                                            <div className="text-amber-300 text-xl mb-2"><i className="fa-solid fa-heart"></i></div>
+                                            <h5 className="font-bold text-amber-200 text-sm mb-1">Folk Preservation</h5>
+                                            <p className="text-xs text-amber-100/80">Leading the Kurdistan Folk Art Association in safeguarding cultural identity.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* History Stations Section */}
+                    <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="text-center mb-10">
+                            <span className="text-xs font-extrabold text-kurdishGold bg-amber-100 px-3.5 py-1.5 rounded-full uppercase tracking-wider">مێژوو و کەلەپوور</span>
+                            <h3 className="text-3xl font-black text-kurdishCharcoal mt-2">وێستگەکانی مێژووی ماڵی ئەحەی کوڕنوو</h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {stations.map((st, idx) => (
+                                <div 
+                                    key={st.id || idx}
+                                    onClick={() => setActiveStation(idx)}
+                                    className={`cursor-pointer bg-white rounded-2xl p-6 border transition-all duration-300 shadow-md hover:shadow-xl relative overflow-hidden ${activeStation === idx ? 'border-2 border-kurdishGold ring-4 ring-amber-100 scale-[1.02]' : 'border-amber-100'}`}
+                                >
+                                    <div className="w-12 h-12 rounded-2xl bg-amber-100 text-kurdishGold flex items-center justify-center text-xl font-bold mb-4">
+                                        <i className={`fa-solid ${st.icon || 'fa-archway'}`}></i>
+                                    </div>
+                                    <h4 className="font-black text-lg text-kurdishCharcoal mb-1">{st.title}</h4>
+                                    <p className="text-xs text-kurdishGold font-bold mb-3">{st.subtitle}</p>
+                                    <p className="text-xs text-gray-600 leading-relaxed font-light">{st.desc}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Video Archive Section */}
+                    {videoArchive.length > 0 && (
+                        <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                            <div className="flex items-center justify-between mb-8 border-b border-amber-200 pb-4">
+                                <div>
+                                    <span className="text-xs font-bold text-kurdishGold bg-amber-100 px-3 py-1 rounded-full">ئەرشیفی کەناڵ</span>
+                                    <h3 className="text-2xl font-black text-kurdishCharcoal mt-1">بەرنامە و چالاکییە تۆمارکراوەکان</h3>
+                                </div>
+                                <span className="text-xs text-gray-500 font-bold">{videoArchive.length} ڤیدیۆ تۆمارکراوە</span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {videoArchive.map((vid) => (
+                                    <div key={vid.id} className="bg-white rounded-2xl border border-amber-200 overflow-hidden shadow-md hover:shadow-xl transition group">
+                                        <div className="relative aspect-video bg-black cursor-pointer overflow-hidden" onClick={() => setActiveVideoModal(vid)}>
+                                            <img 
+                                                src={`https://img.youtube.com/vi/${extractYoutubeId(vid.youtubeId)}/hqdefault.jpg`} 
+                                                alt={vid.title}
+                                                className="w-full h-full object-cover group-hover:scale-105 transition duration-300 opacity-90 group-hover:opacity-100"
+                                                onError={(e) => { e.target.src = "https://placehold.co/600x400/8c2f1e/ffffff?text=Garyan+Media"; }}
+                                            />
+                                            <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/10 transition">
+                                                <div className="w-12 h-12 bg-red-600 text-white rounded-full flex items-center justify-center text-xl shadow-lg group-hover:scale-110 transition">
+                                                    <i className="fa-solid fa-play ml-1"></i>
+                                                </div>
+                                            </div>
+                                            <span className="absolute top-2 right-2 bg-black/70 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur-sm">
+                                                {vid.category}
+                                            </span>
+                                        </div>
+                                        <div className="p-4">
+                                            <h4 className="font-bold text-sm text-kurdishCharcoal line-clamp-2">{vid.title}</h4>
+                                            <p className="text-[10px] text-gray-400 mt-2 flex items-center">
+                                                <i className="fa-regular fa-calendar ml-1"></i>
+                                                {vid.date}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {/* Video Player Modal */}
+                    {activeVideoModal && (
+                        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative">
+                                <button 
+                                    onClick={() => setActiveVideoModal(null)}
+                                    className="absolute -top-12 left-0 text-white hover:text-amber-400 text-2xl font-bold"
+                                >
+                                    <i className="fa-solid fa-xmark"></i> داخستن
+                                </button>
+                                <h3 className="text-lg font-black text-kurdishCharcoal mb-4">{activeVideoModal.title}</h3>
+                                <div className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-lg">
+                                    <iframe 
+                                        className="w-full h-full"
+                                        src={`https://www.youtube.com/embed/${extractYoutubeId(activeVideoModal.youtubeId)}?autoplay=1`}
+                                        title={activeVideoModal.title}
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowFullScreen
+                                    ></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Poetry Diwan Section */}
+                    <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="bg-gradient-to-br from-amber-900 to-kurdishRed text-white rounded-3xl p-8 shadow-xl relative overflow-hidden">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 border-b border-amber-500/30 pb-4 gap-4">
+                                <div>
+                                    <span className="text-xs font-bold text-amber-300 bg-amber-950/60 px-3 py-1 rounded-full">دیوانی ئەدەب</span>
+                                    <h3 className="text-2xl font-black text-amber-100 mt-1">شیعرەکانی مامە کوڕنوو و سلێمانی</h3>
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                    {poems.map((poem, idx) => (
+                                        <button 
+                                            key={poem.id || idx}
+                                            onClick={() => setSelectedPoemIndex(idx)}
+                                            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${selectedPoemIndex === idx ? 'bg-kurdishGold text-white shadow' : 'bg-amber-950/40 text-amber-200 hover:bg-amber-900'}`}
+                                        >
+                                            {poem.title} ({poem.poet})
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {poems[selectedPoemIndex] && (
+                                <div className="max-w-2xl mx-auto text-center space-y-6 bg-black/20 p-8 rounded-2xl border border-amber-400/20 backdrop-blur-md">
+                                    <h4 className="text-2xl font-black text-amber-200">{poems[selectedPoemIndex].title}</h4>
+                                    <p className="text-xs text-amber-300 font-bold">شاعیر: {poems[selectedPoemIndex].poet}</p>
+
+                                    <div className="space-y-4 pt-4">
+                                        {poems[selectedPoemIndex].stanzas && poems[selectedPoemIndex].stanzas.map((st, idx) => (
+                                            <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-base font-medium text-amber-100 border-b border-amber-500/10 pb-3">
+                                                <div>{st.line1}</div>
+                                                <div>{st.line2}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* Guestbook Section */}
+                    <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <div className="bg-white rounded-3xl p-8 shadow-xl border border-amber-200">
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                <div className="lg:col-span-5 space-y-4">
+                                    <h3 className="text-2xl font-black text-kurdishCharcoal">دەفتەری یادگاری سەردانیکەران</h3>
+                                    <p className="text-xs text-gray-600 leading-relaxed">یادگاری و پەیامەکانت بنووسە بۆ تۆمارکردن لە ئەرشیفی ڕاستەوخۆی ماڵی ئەحەی کوڕنوو.</p>
+
+                                    <form onSubmit={handleAddMessage} className="space-y-4 bg-amber-50/60 p-6 rounded-2xl border border-amber-200">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 mb-1">ناوت:</label>
+                                            <input 
+                                                type="text" 
+                                                value={newName}
+                                                onChange={(e) => setNewName(e.target.value)}
+                                                placeholder="ناوەکەت بنووسە..."
+                                                className="w-full px-4 py-2 bg-white rounded-xl border border-amber-200 text-xs focus:ring-2 focus:ring-kurdishGold outline-none"
+                                                required
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 mb-1">نیشانە/تایتڵ:</label>
+                                            <select 
+                                                value={selectedBadge}
+                                                onChange={(e) => setSelectedBadge(e.target.value)}
+                                                className="w-full px-4 py-2 bg-white rounded-xl border border-amber-200 text-xs focus:ring-2 focus:ring-kurdishGold outline-none"
+                                            >
+                                                <option value="🏛️ کلتوور دۆست">🏛️ کلتوور دۆست</option>
+                                                <option value="🎵 هونەردۆست">🎵 هونەردۆست</option>
+                                                <option value="🌟 دڵسۆزی شار">🌟 دڵسۆزی شار</option>
+                                                <option value="📜 ئەدەبدۆست">📜 ئەدەبدۆست</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-700 mb-1">پەیام / یادگاری:</label>
+                                            <textarea 
+                                                value={newNote}
+                                                onChange={(e) => setNewNote(e.target.value)}
+                                                rows="3"
+                                                placeholder="پەیامەکەت بنووسە..."
+                                                className="w-full px-4 py-2 bg-white rounded-xl border border-amber-200 text-xs focus:ring-2 focus:ring-kurdishGold outline-none"
+                                                required
+                                            ></textarea>
+                                        </div>
+
+                                        <button 
+                                            type="submit"
+                                            className="w-full py-2.5 bg-kurdishGold hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow transition"
+                                        >
+                                            تۆمارکردنی پەیام
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div className="lg:col-span-7 space-y-4">
+                                    <h4 className="font-bold text-sm text-gray-700">دواین پەیامەکان ({messages.length}):</h4>
+                                    <div className="space-y-4 max-h-[450px] overflow-y-auto pr-2 train-track-container">
+                                        {messages.map((msg) => (
+                                            <div key={msg.id} className="bg-amber-50/80 rounded-2xl p-4 border border-amber-200 relative group">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <div className="flex items-center space-x-2 space-x-reverse">
+                                                        <span className="font-bold text-sm text-gray-800">{msg.name}</span>
+                                                        <span className="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold">{msg.badge}</span>
+                                                    </div>
+                                                    <span className="text-[10px] text-gray-400">{msg.date}</span>
+                                                </div>
+                                                <p className="text-xs text-gray-700 leading-relaxed font-normal">{msg.note}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Admin Modal */}
+                    {showLoginModal && (
+                        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-amber-200 relative max-h-[90vh] overflow-y-auto">
+                                <button 
+                                    onClick={() => setShowLoginModal(false)}
+                                    className="absolute top-4 left-4 text-gray-400 hover:text-gray-600 text-xl"
+                                >
+                                    <i className="fa-solid fa-xmark"></i>
+                                </button>
+
+                                {!isAdmin ? (
+                                    <div className="space-y-6 text-center py-4">
+                                        <div className="w-16 h-16 bg-amber-100 text-kurdishGold rounded-full flex items-center justify-center text-2xl mx-auto">
+                                            <i className="fa-solid fa-lock"></i>
+                                        </div>
+                                        <h3 className="text-2xl font-black text-gray-800">چوونەژوورەوەی بەڕێوەبەری کەناڵ</h3>
+                                        <p className="text-xs text-gray-500">تکایە تێپەڕەوشەی تایبەت بە بەڕێوەبەر داخڵ بکە</p>
+                                        <form onSubmit={handleAdminLogin} className="space-y-4 max-w-sm mx-auto">
+                                            <div className="relative">
+                                                <input 
+                                                    type={showPassword ? "text" : "password"} 
+                                                    value={adminPassword}
+                                                    onChange={(e) => setAdminPassword(e.target.value)}
+                                                    placeholder="تێپەڕەوشەی بەڕێوەبەر بنووسە..."
+                                                    className="w-full px-4 py-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-center font-bold focus:ring-2 focus:ring-kurdishGold outline-none pl-10"
+                                                />
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => setShowPassword(!showPassword)}
+                                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                                                    title={showPassword ? "شاردمەوە" : "نیشاندان"}
+                                                >
+                                                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                                </button>
+                                            </div>
+                                            {loginError && <p className="text-xs text-red-600 font-bold">{loginError}</p>}
+                                            <button 
+                                                type="submit"
+                                                className="w-full py-3 bg-kurdishRed hover:bg-amber-900 text-white rounded-xl font-bold text-xs shadow transition"
+                                            >
+                                                چوونەژوورەوە
+                                            </button>
+                                        </form>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-6">
+                                        <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                                            <div>
+                                                <h3 className="text-xl font-black text-gray-800">کۆنترۆڵی گشتی بەڕێوەبەر (Multi-Stream Control Hub)</h3>
+                                                <p className="text-[11px] text-gray-500 mt-0.5">سەرجەم ٨ بەشەکەی بەڕێوەبردنی ڕاستەوخۆ و فرە-پلاتفۆڕم چالاکن.</p>
+                                            </div>
+                                            <span className="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold flex items-center">
+                                                <span className="w-2 h-2 rounded-full bg-emerald-500 ml-1.5 animate-ping"></span>
+                                                سێرڤەری گشتی چالاکە
+                                            </span>
+                                        </div>
+
+                                        {/* Admin Navigation Tabs */}
+                                        <div className="flex flex-wrap gap-2 border-b border-gray-100 pb-3">
+                                            {[
+                                                { id: "livestream", label: "١. پەخشی فرە-پلاتفۆڕم", icon: "fa-tower-broadcast" },
+                                                { id: "multiguide", label: "٢. ڕێنمایی فرە-پەخش", icon: "fa-circle-question" },
+                                                { id: "ticker", label: "٣. هەواڵی بەپەلە", icon: "fa-bullhorn" },
+                                                { id: "activities", label: "٤. بەشی چالاکییەکان", icon: "fa-calendar-days" },
+                                                { id: "videos", label: "٥. ئەرشیفی ڤیدیۆ", icon: "fa-film" },
+                                                { id: "poems", label: "٦. دیوانی ئەدەب", icon: "fa-scroll" },
+                                                { id: "guestbook", label: "٧. دەفتەری یادگاری", icon: "fa-comments" },
+                                                { id: "socials", label: "٨. پلاتفۆڕم و ئیمەیڵ", icon: "fa-share-nodes" }
+                                            ].map((tab) => (
+                                                <button 
+                                                    key={tab.id}
+                                                    onClick={() => setActiveAdminTab(tab.id)}
+                                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 space-x-reverse ${activeAdminTab === tab.id ? 'bg-kurdishGold text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                                                >
+                                                    <i className={`fa-solid ${tab.icon}`}></i>
+                                                    <span>{tab.label}</span>
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        {/* Tab 1: Live Stream (Multi-Platform Settings) */}
+                                        {activeAdminTab === "livestream" && (
+                                            <form onSubmit={handleSaveLiveStream} className="space-y-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div className="flex items-center space-x-2 space-x-reverse bg-amber-50 p-3 rounded-xl border border-amber-200">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            id="isLive"
+                                                            checked={editIsLive}
+                                                            onChange={(e) => setEditIsLive(e.target.checked)}
+                                                            className="w-4 h-4 text-kurdishGold focus:ring-kurdishGold rounded cursor-pointer"
+                                                        />
+                                                        <label htmlFor="isLive" className="text-xs font-bold text-gray-800 cursor-pointer">پەخشی ڕاستەوخۆ چالاکە (ON AIR)</label>
+                                                    </div>
+
+                                                    <div className="flex items-center space-x-2 space-x-reverse bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            id="autoRecordLive"
+                                                            checked={autoRecordLive}
+                                                            onChange={(e) => setAutoRecordLive(e.target.checked)}
+                                                            className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 rounded cursor-pointer"
+                                                        />
+                                                        <label htmlFor="autoRecordLive" className="text-xs font-bold text-emerald-900 cursor-pointer flex items-center">
+                                                            <i className="fa-solid fa-circle-dot text-red-500 ml-1.5 animate-pulse"></i>
+                                                            تۆمارکردنی ئۆتۆماتیکی لە ئەرشیف (Auto-Record)
+                                                        </label>
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">ناوی بەرنامە / بابەت:</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={editLiveTitle}
+                                                        onChange={(e) => setEditLiveTitle(e.target.value)}
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none"
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">پلاتفۆڕمی سەرەکی بۆ یاریپێکەری ماڵپەڕەکە:</label>
+                                                    <select 
+                                                        value={editLivePlatform}
+                                                        onChange={(e) => setEditLivePlatform(e.target.value)}
+                                                        className="w-full px-3 py-2 bg-amber-50 rounded-xl border border-amber-300 text-xs font-bold text-amber-900 outline-none"
+                                                    >
+                                                        <option value="youtube">🔴 YouTube Live</option>
+                                                        <option value="facebook">🔵 Facebook Live</option>
+                                                        <option value="twitch">🟣 Twitch Live</option>
+                                                        <option value="custom">⚙️ Custom Stream Embed Link</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                                                    <div>
+                                                        <label className="block text-[11px] font-bold text-gray-700 mb-1">🔴 بەستەری یووتیووب (YouTube Live Link/ID):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editLiveYtId}
+                                                            onChange={(e) => setEditLiveYtId(e.target.value)}
+                                                            placeholder="https://youtube.com/watch?v=..."
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-[11px] font-bold text-gray-700 mb-1">🔵 بەستەری فەیسبووک لاڤ (Facebook Live URL):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editLiveFbUrl}
+                                                            onChange={(e) => setEditLiveFbUrl(e.target.value)}
+                                                            placeholder="https://facebook.com/.../videos/..."
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                    <div>
+                                                        <label className="block text-[11px] font-bold text-gray-700 mb-1">🟣 ناوچەی تویچ (Twitch Channel):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editLiveTwitch}
+                                                            onChange={(e) => setEditLiveTwitch(e.target.value)}
+                                                            placeholder="garyanmedia"
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-[11px] font-bold text-gray-700 mb-1">🖤 بەستەری تیکتۆک (TikTok Live):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editLiveTiktok}
+                                                            onChange={(e) => setEditLiveTiktok(e.target.value)}
+                                                            placeholder="https://tiktok.com/@..."
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-[11px] font-bold text-gray-700 mb-1">💖 بەستەری ئینستاگرام (Instagram Live):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editLiveInsta}
+                                                            onChange={(e) => setEditLiveInsta(e.target.value)}
+                                                            placeholder="https://instagram.com/..."
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-[11px] font-bold text-gray-700 mb-1">⚙️ بەستەری سێرڤەری تایبەت (Custom Embed iFrame URL):</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={editLiveCustom}
+                                                        onChange={(e) => setEditLiveCustom(e.target.value)}
+                                                        placeholder="https://example.com/embed/live"
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none font-mono text-left" dir="ltr"
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">کەناڵ / پەخشکار:</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={editLiveChannel}
+                                                        onChange={(e) => setEditLiveChannel(e.target.value)}
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none"
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">وەسفی بەرنامە:</label>
+                                                    <textarea 
+                                                        value={editLiveDesc}
+                                                        onChange={(e) => setEditLiveDesc(e.target.value)}
+                                                        rows="2"
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none"
+                                                    ></textarea>
+                                                </div>
+
+                                                <button type="submit" className="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center space-x-2 space-x-reverse">
+                                                    <i className="fa-solid fa-paper-plane"></i>
+                                                    <span>پاشەکەوتکردن و بڵاوکردنەوە بۆ هەموو پلاتفۆڕمەکان (Broadcast to All)</span>
+                                                </button>
+                                            </form>
+                                        )}
+
+                                        {/* Tab 2: Multi-Stream Setup Guide */}
+                                        {activeAdminTab === "multiguide" && (
+                                            <div className="space-y-4 text-xs text-gray-700 leading-relaxed bg-amber-50/80 p-5 rounded-2xl border border-amber-200">
+                                                <h4 className="font-black text-sm text-amber-900 flex items-center">
+                                                    <i className="fa-solid fa-circle-info ml-2 text-kurdishGold"></i>
+                                                    چۆن پەخشی هاوکات (Multi-Stream) بۆ هەموو پلاتفۆڕمەکان بکەیت؟
+                                                </h4>
+                                                <p className="font-semibold">بۆ ئەوەی بە یەک کات لە یووتیووب، فەیسبووک، تیکتۆک و ئینستاگرام پەخشی ڕاستەوخۆ بکەیت بەبێ ئەوەی ئینتەرنێتەکەت خاو بێتەوە:</p>
+                                                
+                                                <ol className="list-decimal list-inside space-y-2 font-light">
+                                                    <li><strong>بەکارهێنانی Restream.io یان Prism Live Studio:</strong>
+                                                        بچۆ بۆ ماڵپەڕی Restream.io (یان بەرنامەی PRISM Live Studio)، هەژمارەکانی یووتیووب و فەیسبووکت ببەستەوە. Restream ڕاستەوخۆ ڤیدیۆکەت وەرئەگرێت و دابەشی دەکات.
+                                                    </li>
+                                                    <li><strong>بەستنەوە بە OBS Studio:</strong>
+                                                        لە بەرنامەی OBS Studio، لە بەشی Stream Server بەستەر و Stream Key کە لە Restream یان Prism وەرتگرتووە داخڵ بکە.
+                                                    </li>
+                                                    <li><strong>بڵاوکردنەوە لە تیکتۆک و ئینستاگرام:</strong>
+                                                        دەتوانیت بە بەرنامەی TikTok Live Studio یان بەستەری RTMP ی ئینستاگرام ڕاستەوخۆ پەخشەکەت بنێریت.
+                                                    </li>
+                                                    <li><strong>نوێکردنەوەی ماڵپەڕەکە:</strong>
+                                                        لە ڕێگەی ئاپەکەی ئێمەوە (لە بەشی ١ی بەڕێوەبەر)، لینکی لاڤی یووتیووب و فەیسبووک بنووسە؛ ماڵپەڕەکە بە ئۆتۆماتیکی بینەران دەگوازێتەوە سەر هەموو تۆڕەکان!
+                                                    </li>
+                                                </ol>
+                                            </div>
+                                        )}
+
+                                        {/* Tab 3: News Ticker */}
+                                        {activeAdminTab === "ticker" && (
+                                            <form onSubmit={handleSaveTicker} className="space-y-4">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">دەقی هەواڵی بەپەلە (News Ticker Text):</label>
+                                                    <textarea 
+                                                        value={editTickerText}
+                                                        onChange={(e) => setEditTickerText(e.target.value)}
+                                                        rows="3"
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs outline-none"
+                                                    ></textarea>
+                                                </div>
+
+                                                <button type="submit" className="w-full py-2.5 bg-kurdishGold hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow">
+                                                    نوێکردنەوەی شریتی هەواڵ بۆ هەمووان
+                                                </button>
+                                            </form>
+                                        )}
+
+                                        {/* Tab 4: Activities Management */}
+                                        {activeAdminTab === "activities" && (
+                                            <div className="space-y-6">
+                                                <form onSubmit={handleAddActivity} className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-3">
+                                                    <h4 className="font-bold text-xs text-amber-900 flex items-center">
+                                                        <i className="fa-solid fa-calendar-plus ml-1.5 text-kurdishGold"></i>
+                                                        زیادکردنی چالاکی یان کۆڕی نوێ:
+                                                    </h4>
+                                                    <div>
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="سەردێڕی چالاکی یان کۆڕەکە" 
+                                                            value={newActTitle}
+                                                            onChange={(e) => setNewActTitle(e.target.value)}
+                                                            className="w-full px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="بەروار (بۆ نموونە: ٢٠٢٦/٠٨/١٥)" 
+                                                            value={newActDate}
+                                                            onChange={(e) => setNewActDate(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        />
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="کات (بۆ نموونە: ٠٤:٣٠ی ئێوارە)" 
+                                                            value={newActTime}
+                                                            onChange={(e) => setNewActTime(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="شوێن (شوێنی بەڕێوەچوونی چالاکی)" 
+                                                            value={newActLocation}
+                                                            onChange={(e) => setNewActLocation(e.target.value)}
+                                                            className="w-full px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <textarea 
+                                                            placeholder="ڕوونکردنەوە و تێبینی دەربارەی چالاکیەکە..." 
+                                                            value={newActDesc}
+                                                            onChange={(e) => setNewActDesc(e.target.value)}
+                                                            rows="2"
+                                                            className="w-full px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        ></textarea>
+                                                    </div>
+                                                    <button type="submit" className="w-full py-2.5 bg-kurdishGold hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow">
+                                                        پاشەکەوتکردن و بڵاوکردنەوەی چالاکی
+                                                    </button>
+                                                </form>
+
+                                                <div className="space-y-3">
+                                                    <h4 className="font-bold text-xs text-gray-700">لیستی چالاکییە تۆمارکراوەکان ({activities.length}):</h4>
+                                                    {activities.map((a) => (
+                                                        <div key={a.id} className="flex items-start justify-between bg-gray-50 p-3 rounded-xl border border-gray-200">
+                                                            <div>
+                                                                <p className="font-bold text-xs text-gray-800">{a.title}</p>
+                                                                <p className="text-[10px] text-amber-800 font-semibold mt-0.5">📅 {a.date} | ⏰ {a.time} | 📍 {a.location}</p>
+                                                                <p className="text-[11px] text-gray-500 mt-1">{a.desc}</p>
+                                                            </div>
+                                                            <button 
+                                                                onClick={() => handleDeleteActivity(a.id)}
+                                                                className="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-bold shrink-0"
+                                                            >
+                                                                سڕینەوە
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Tab 5: Video Archive */}
+                                        {activeAdminTab === "videos" && (
+                                            <div className="space-y-6">
+                                                <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 flex items-center justify-between">
+                                                    <div>
+                                                        <h4 className="font-bold text-xs text-emerald-900 flex items-center">
+                                                            <i className="fa-solid fa-circle-dot text-red-500 ml-1.5 animate-pulse"></i>
+                                                            تۆمارکردنی ئۆتۆماتیکی چالاکە
+                                                        </h4>
+                                                        <p className="text-[11px] text-emerald-700 mt-1">
+                                                            هەر کاتێک پەخشی ڕاستەوخۆ چالاک بکەیت، بەرنامەکە بە ئۆتۆماتیکی دەخسترێتە ئەرشیفی تۆمارکراوەکانەوە.
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <form onSubmit={handleAddVideo} className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-3">
+                                                    <div className="flex items-center justify-between">
+                                                        <h4 className="font-bold text-xs text-amber-900">زیادکردنی ڤیدیۆی دەستی (ئارەزوومەندانه):</h4>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="سەردێڕی ڤیدیۆ" 
+                                                            value={newVidTitle}
+                                                            onChange={(e) => setNewVidTitle(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                            required
+                                                        />
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="بەستەری یووتیووب" 
+                                                            value={newVidYtId}
+                                                            onChange={(e) => setNewVidYtId(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none font-mono text-left"
+                                                            dir="ltr"
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <button type="submit" className="w-full py-2 bg-kurdishRed text-white rounded-xl text-xs font-bold hover:bg-amber-900 transition">
+                                                        زیادکردنی ڕاستەوخۆ بۆ ئەرشیف
+                                                    </button>
+                                                </form>
+
+                                                <div className="space-y-2">
+                                                    <h4 className="font-bold text-xs text-gray-700">لیستی ڤیدیۆ تۆمارکراوەکان:</h4>
+                                                    {videoArchive.map((v) => (
+                                                        <div key={v.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-xl border border-gray-200">
+                                                            <div>
+                                                                <p className="font-bold text-xs text-gray-800">{v.title}</p>
+                                                                <p className="text-[10px] text-gray-400">ID: {v.youtubeId} | {v.category || "تۆمارکراو"}</p>
+                                                            </div>
+                                                            <button 
+                                                                onClick={() => handleDeleteVideo(v.id)}
+                                                                className="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-bold"
+                                                            >
+                                                                سڕینەوە
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Tab 6: Poems Management */}
+                                        {activeAdminTab === "poems" && (
+                                            <div className="space-y-6">
+                                                <form onSubmit={handleAddPoem} className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-3">
+                                                    <h4 className="font-bold text-xs text-amber-900">زیادکردنی شیعری نوێ بۆ دیوانی ئەدەب:</h4>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="ناونیشانی شیعر" 
+                                                            value={newPoemTitle}
+                                                            onChange={(e) => setNewPoemTitle(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                            required
+                                                        />
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="ناوی شاعیر" 
+                                                            value={newPoemPoet}
+                                                            onChange={(e) => setNewPoemPoet(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="دێڕی یەکەم (فەردی سەرەوە)" 
+                                                            value={newPoemLine1}
+                                                            onChange={(e) => setNewPoemLine1(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        />
+                                                        <input 
+                                                            type="text" 
+                                                            placeholder="دێڕی دووەم (فەردی خوارەوە)" 
+                                                            value={newPoemLine2}
+                                                            onChange={(e) => setNewPoemLine2(e.target.value)}
+                                                            className="px-3 py-2 bg-white rounded-xl border border-gray-200 text-xs outline-none"
+                                                        />
+                                                    </div>
+                                                    <button type="submit" className="w-full py-2 bg-kurdishGold text-white rounded-xl text-xs font-bold">
+                                                        تۆمارکردنی شیعر
+                                                    </button>
+                                                </form>
+
+                                                <div className="space-y-2">
+                                                    <h4 className="font-bold text-xs text-gray-700">لیستی شیعرەکان:</h4>
+                                                    {poems.map((p) => (
+                                                        <div key={p.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-xl border border-gray-200">
+                                                            <div>
+                                                                <p className="font-bold text-xs text-gray-800">{p.title} - <span className="text-amber-800">{p.poet}</span></p>
+                                                            </div>
+                                                            <button 
+                                                                onClick={() => handleDeletePoem(p.id)}
+                                                                className="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-bold"
+                                                            >
+                                                                سڕینەوە
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Tab 7: Guestbook Comments Management */}
+                                        {activeAdminTab === "guestbook" && (
+                                            <div className="space-y-4">
+                                                <h4 className="font-bold text-xs text-gray-700">بەڕێوەبردنی پەیامەکانی سەردانیکەران ({messages.length}):</h4>
+                                                <div className="space-y-3 max-h-[350px] overflow-y-auto">
+                                                    {messages.map((m) => (
+                                                        <div key={m.id} className="flex items-start justify-between bg-amber-50/60 p-3 rounded-xl border border-amber-200">
+                                                            <div>
+                                                                <div className="flex items-center space-x-2 space-x-reverse mb-1">
+                                                                    <span className="font-bold text-xs text-gray-800">{m.name}</span>
+                                                                    <span className="text-[10px] text-gray-400">({m.date})</span>
+                                                                </div>
+                                                                <p className="text-xs text-gray-700">{m.note}</p>
+                                                            </div>
+                                                            <button 
+                                                                onClick={() => handleDeleteMessage(m.id)}
+                                                                className="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-bold"
+                                                            >
+                                                                سڕینەوە
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Tab 8: Socials & Platforms Settings */}
+                                        {activeAdminTab === "socials" && (
+                                            <form onSubmit={handleSaveSocials} className="space-y-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1">🔵 فەیسبووک:</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editSocials.facebook || ""}
+                                                            onChange={(e) => setEditSocials({...editSocials, facebook: e.target.value})}
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1">🔴 یووتیووب:</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editSocials.youtube || ""}
+                                                            onChange={(e) => setEditSocials({...editSocials, youtube: e.target.value})}
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1">🖤 تیکتۆک (TikTok):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editSocials.tiktok || ""}
+                                                            onChange={(e) => setEditSocials({...editSocials, tiktok: e.target.value})}
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1">💖 ئینستاگرام (Instagram):</label>
+                                                        <input 
+                                                            type="text" 
+                                                            value={editSocials.instagram || ""}
+                                                            onChange={(e) => setEditSocials({...editSocials, instagram: e.target.value})}
+                                                            className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs font-mono text-left" dir="ltr"
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1 flex items-center">
+                                                        <i className="fa-regular fa-envelope ml-1.5 text-kurdishGold"></i>
+                                                        ئیمەیڵی فەرمی:
+                                                    </label>
+                                                    <input 
+                                                        type="email" 
+                                                        value={editSocials.email || ""}
+                                                        onChange={(e) => setEditSocials({...editSocials, email: e.target.value})}
+                                                        placeholder="info@ahaykurnu.org"
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs text-left font-mono" dir="ltr"
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">ژمارەی پەیوەندی / واتساپ:</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={editSocials.phone || ""}
+                                                        onChange={(e) => setEditSocials({...editSocials, phone: e.target.value})}
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs text-left" dir="ltr"
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1">ناونیشانی فیزیکی:</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={editSocials.address || ""}
+                                                        onChange={(e) => setEditSocials({...editSocials, address: e.target.value})}
+                                                        className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs"
+                                                    />
+                                                </div>
+
+                                                <button type="submit" className="w-full py-2.5 bg-kurdishGold hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow">
+                                                    پاشەکەوتکردنی هەموو پلاتفۆڕم و ناونیشانەکان
+                                                </button>
+                                            </form>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <footer className="bg-kurdishCharcoal text-white pt-12 pb-8 border-t border-amber-900/40 mt-12">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-gray-800">
+                                <div>
+                                    <h4 className="font-black text-lg text-amber-400 mb-3">ماڵی کلتووری ئەحەی کوڕنوو</h4>
+                                    <p className="text-xs text-gray-400 leading-relaxed font-light">
+                                        تەلارێکی کلتووری و کەلەپووری شاری سلێمانی. بەڕێوەدەبرێت لەلایەن  جەزای ساز و کۆمەڵەی هونەری میللی کوردستان بە هەماهەنگی لەگەڵ کەناڵی گەڕیان میدیا.
+                                    </p>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-sm text-amber-400 mb-3">پەیوەندی و ئیمەیڵ</h4>
+                                    <ul className="space-y-2 text-xs text-gray-400 font-light">
+                                        <li className="flex items-center"><i className="fa-solid fa-location-dot ml-2 text-kurdishGold"></i> {socialLinks.address}</li>
+                                        <li className="flex items-center"><i className="fa-solid fa-phone ml-2 text-kurdishGold"></i> {socialLinks.phone}</li>
+                                        {socialLinks.email && (
+                                            <li className="flex items-center font-mono" dir="ltr">
+                                                <i className="fa-regular fa-envelope mr-2 text-kurdishGold"></i>
+                                                <a href={`mailto:${socialLinks.email}`} className="hover:text-amber-300 transition">{socialLinks.email}</a>
+                                            </li>
+                                        )}
+                                        <li className="flex items-center"><i className="fa-solid fa-tower-broadcast ml-2 text-kurdishGold"></i> کەناڵی فرە-پلاتفۆڕمی گەڕیان میدیا</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-sm text-amber-400 mb-3">پلاتفۆڕمە بڵاوکراوەکان</h4>
+                                    <div className="flex flex-wrap gap-2 pt-1">
+                                        {socialLinks.facebook && (
+                                            <a href={socialLinks.facebook} target="_blank" rel="noreferrer" className="w-9 h-9 bg-gray-800 hover:bg-blue-600 rounded-xl flex items-center justify-center text-white transition" title="Facebook">
+                                                <i className="fa-brands fa-facebook-f"></i>
+                                            </a>
+                                        )}
+                                        {socialLinks.youtube && (
+                                            <a href={socialLinks.youtube} target="_blank" rel="noreferrer" className="w-9 h-9 bg-gray-800 hover:bg-red-600 rounded-xl flex items-center justify-center text-white transition" title="YouTube">
+                                                <i className="fa-brands fa-youtube"></i>
+                                            </a>
+                                        )}
+                                        {socialLinks.tiktok && (
+                                            <a href={socialLinks.tiktok} target="_blank" rel="noreferrer" className="w-9 h-9 bg-gray-800 hover:bg-black rounded-xl flex items-center justify-center text-white transition" title="TikTok">
+                                                <i className="fa-brands fa-tiktok"></i>
+                                            </a>
+                                        )}
+                                        {socialLinks.instagram && (
+                                            <a href={socialLinks.instagram} target="_blank" rel="noreferrer" className="w-9 h-9 bg-gray-800 hover:bg-pink-600 rounded-xl flex items-center justify-center text-white transition" title="Instagram">
+                                                <i className="fa-brands fa-instagram"></i>
+                                            </a>
+                                        )}
+                                        {socialLinks.email && (
+                                            <a href={`mailto:${socialLinks.email}`} className="w-9 h-9 bg-gray-800 hover:bg-amber-600 rounded-xl flex items-center justify-center text-white transition" title="ئیمەیڵ بنێرە">
+                                                <i className="fa-regular fa-envelope"></i>
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="text-center text-xs text-gray-500 pt-6">
+                                © 2026 -دروستکراوە لە لایەن گەشەپێدەری ئێس ئێچ ماڵی کلتووری ئەحەی کوڕنوو - کەناڵی گەڕیان میدیا. سەرجەم مافەکانی پارێزراوە.
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
